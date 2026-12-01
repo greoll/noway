@@ -1,4 +1,20 @@
 /* 스크롤 제작 계획 */
+.scroll-history-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.scroll-history-toolbar .btn {
+  font-size: 0.875rem;
+  padding: 4px 9px;
+}
+.scroll-history-toolbar .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .scroll-craft-page {
   display: grid;
   gap: 16px;
@@ -1398,12 +1414,20 @@
 @media (max-width: 760px) {
   .scroll-craft-page .scroll-craft-scope {
     padding-right: 0;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
   }
   .scroll-craft-page .scroll-craft-scope-buttons {
     display: none;
   }
   .scroll-craft-page .scroll-craft-scope label {
-    width: 100%;
+    flex: 1 1 112px;
+    width: auto;
+    min-width: 0;
+  }
+  .scroll-craft-page .scroll-craft-scope select {
+    min-width: 0;
   }
   .scroll-craft-page .material-table,
   .scroll-craft-page[data-scope="single"] .material-table {
