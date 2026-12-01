@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="./css/crafting.css?v=20261103-1" />
     <link rel="stylesheet" href="./css/rune.css?v=20261103-1" />
     <link rel="stylesheet" href="./css/setup-analysis.css?v=20261103-1" />
-    <link rel="stylesheet" href="./css/scroll-crafting.css?v=20261123-3" />
+    <link rel="stylesheet" href="./css/scroll-crafting.css?v=20261201-2" />
     <link rel="stylesheet" href="./css/mobile-readable.css?v=20261123-1" />
   </head>
   <body>
@@ -312,6 +312,10 @@
                 aria-label="단일 캐릭터 클래스 선택"
               ></select
             ></label>
+            <div class="scroll-history-toolbar" role="group" aria-label="스크롤 제작 변경 이력">
+              <button class="btn" type="button" id="scrollCraftUndo" aria-keyshortcuts="Control+Z Meta+Z" disabled>실행 취소</button>
+              <button class="btn" type="button" id="scrollCraftRedo" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" disabled>다시 실행</button>
+            </div>
           </div>
         </div>
 
@@ -1522,7 +1526,7 @@
     <script src="./js/rune.js" defer></script>
     <script src="./js/crafting-data.js" defer></script>
     <script src="./js/crafting.js" defer></script>
-    <script src="./js/scroll-crafting.js?v=20261123-5" defer></script>
+    <script src="./js/scroll-crafting.js?v=20261201-2" defer></script>
     <script src="./js/enchant-data.js" defer></script>
     <script src="./js/enchant.js" defer></script>
     <script src="./js/quest.js?v=20261118-2" defer></script>
