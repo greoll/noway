@@ -367,11 +367,51 @@
   }
 
   let state = loadState();
-  const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const undoStack = [];
+  const redoStack = [];
+  const historyFields = ["counts", "craftTargets", "stocks", "lifeProgress", "priorityPlanIndexes"];
+  const snapshot = () => JSON.stringify(
+    Object.fromEntries(historyFields.map((key) => [key, state[key]])),
+  );
+  let lastSnapshot = snapshot();
+  function updateHistoryButtons() {
+    document.getElementById("scrollCraftUndo").disabled = !undoStack.length;
+    document.getElementById("scrollCraftRedo").disabled = !redoStack.length;
+  }
+  function save() {
+    const next = snapshot();
+    if (next !== lastSnapshot) {
+      undoStack.push(lastSnapshot);
+      if (undoStack.length > 100) undoStack.shift();
+      redoStack.length = 0;
+      lastSnapshot = next;
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    updateHistoryButtons();
+  }
+  function moveHistory(redo) {
+    const source = redo ? redoStack : undoStack;
+    if (!source.length) return;
+    window.clearTimeout(pendingRender);
+    const key = editableKey(document.activeElement || {});
+    (redo ? undoStack : redoStack).push(lastSnapshot);
+    lastSnapshot = source.pop();
+    Object.assign(state, JSON.parse(lastSnapshot));
+    save();
+    render();
+    restoreEditable(key, true);
+  }
   const fmt = (value) =>
     Number(value || 0).toLocaleString("ko-KR", { maximumFractionDigits: 2 });
   const numericValue = (value) =>
     Math.max(0, Number(String(value).replace(/,/g, "")) || 0);
+  const parseMaterialStock = (value) => {
+    const expression = value.trim().replace(/,/g, "");
+    if (!/^\d+(?:\.\d+)?(?:\s*[+-]\s*\d+(?:\.\d+)?)*$/.test(expression)) return null;
+    const total = expression.replace(/\s/g, "").match(/[+-]?\d+(?:\.\d+)?/g)
+      .reduce((sum, term) => sum + Number(term), 0);
+    return Number.isFinite(total) && total >= 0 ? Number(total.toPrecision(15)) : null;
+  };
   const activeClassIndexes = () =>
     state.scope === "single"
       ? [state.singleClass]
@@ -855,9 +895,9 @@
     }
     const stockInput = input.closest("[data-material-stock]");
     if (stockInput) {
-      state.stocks[stockInput.dataset.materialStock] = numericValue(
-        stockInput.value,
-      );
+      const material = stockInput.dataset.materialStock;
+      const amount = parseMaterialStock(stockInput.value);
+      if (amount !== null) state.stocks[material] = amount;
       return;
     }
     const levelInput = input.closest("[data-life-level]");
@@ -953,6 +993,11 @@
   });
 
   document.addEventListener("click", (event) => {
+    const historyButton = event.target.closest("#scrollCraftUndo, #scrollCraftRedo");
+    if (historyButton) {
+      moveHistory(historyButton.id === "scrollCraftRedo");
+      return;
+    }
     const priorityButton = event.target.closest("[data-priority-plan]");
     if (priorityButton) {
       const planIndex = Number(priorityButton.dataset.priorityPlan);
@@ -1027,6 +1072,21 @@
   });
 
   document.addEventListener("keydown", (event) => {
+    if (
+      !event.defaultPrevented && !event.isComposing &&
+      (event.ctrlKey || event.metaKey) && !event.altKey &&
+      event.key.toLowerCase() === "z"
+    ) {
+      const page = document.getElementById("scrollCraftPage");
+      const target = event.target;
+      if (page.hidden || (target !== document.body && !page.contains(target))) return;
+      if (document.querySelector("dialog[open], body.global-memo-open")) return;
+      if (target.closest?.("input, textarea, select, [contenteditable]") &&
+          (!editableKey(target) || target.value !== target.defaultValue)) return;
+      event.preventDefault();
+      moveHistory(event.shiftKey);
+      return;
+    }
     const bulkAddInput = event.target.closest?.(
       "[data-scroll-count-add-input]",
     );
